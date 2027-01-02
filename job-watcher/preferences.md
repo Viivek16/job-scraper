@@ -36,3 +36,61 @@
     New Task 1 table column order going forward: | # | Company | Total Raised | Round | Announce Date | One-liner | Website | Founder LinkedIn / X (+ GTM/CoS/HR contacts) | Cold-email opener |
 - (2026-12-13) Could NOT update the trigger prompt (trig_019WqiEKKntMpjt1MqG3r4vA) from this session — it was created via the API, and a scheduled agent can only edit triggers it created itself (error: "Agents can only update routines they created"). This is fine: the trigger's FIRST STEPS already say to read preferences.md and "Obey whatever is written there," so this enrichment spec takes effect on the next run regardless. If Viivek also wants it hard-coded into the trigger prompt itself, he can edit it at https://claude.ai/code/routines/trig_019WqiEKKntMpjt1MqG3r4vA. preferences.md is the authoritative source.
 - (2026-12-13) LinkedIn-enrichment reality check (first run of the new workflow): WebSearch names founders/execs but almost never exposes a clean `linkedin.com/in/` profile URL, and no GTM/CoS/HR contacts surfaced for any of the 10 companies this run. Verified-only rule → those cells stayed blank/text-name-only rather than hyperlinked. To actually populate LinkedIn profile links + GTM/growth/CoS/talent contacts reliably, needs an authenticated LinkedIn source (Apify LinkedIn actor with a `li_at` cookie, per fable-protocol Section 6 tool notes) — not reachable from an unattended cloud run. Flag standing: LinkedIn columns will stay thin until an authenticated path is wired in. Websites DO populate fine from news/press search results.
+- (2026-12-31) WebFetch `ENOTFOUND` block persists — 8th consecutive run (presspool.ai + all company/aggregator domains unresolvable). WebSearch-only verification remains the workaround; still needs a live session for a network-allowlist fix.
+- (2026-12-31) Holiday-window reality: the Dec 6–12 week had ~63 AI funding announcements; Dec 14–17 ~31; Dec 21–26 only ~16. Late-Dec/holiday weeks are thin, so to fill a table I stretched to Dec 8–9 rounds (≈22–23 days back, just past a strict 21-day line) and flagged it. Open question for Viivek: hard 21-day cutoff, or allow the ~3-week-plus stretch when the recent window is sparse?
+- (2026-12-31) New judgement call logged (healthcare-logistics): Zoomlogi ($28M, SF) is agentic-AI *software* for critical-healthcare LOGISTICS — remote-able growth role possible, but healthcare vertical. Default-excluded per the healthcare rule, flagged for Viivek. Related to the still-open Tacit Labs / Drylab / Tesorai / Boltz "AI-that-sells-into-pharma vs core biotech" line (unresolved since 2026-11-02).
+- (2026-12-31) New judgement call logged (defence): Arondite (London defence AI, $30M Series A) was excluded on window (Dec 7, 24 days) but also raised the question of whether defence/military-deployment AI should be an explicit include or exclude going forward. No standing rule yet — Viivek to decide.
+- (2026-12-31) Geography nuance confirmed: Obin (agentic AI for financial services) was led by Peak XV Partners (India-origin VC, ex-Sequoia India) but the COMPANY is New York-based → included. Reminder: filter on company HQ, not on the lead investor's origin.
+- (2026-12-31) Name-collision logged: "Mentiora" — the FUNDED company (€12M seed, Zurich, enterprise AI customer-data layer, ex-DeepMind founder) shares a name with an unrelated UK edtech exam-prep brand. Verified it's the Zurich enterprise-AI co from the funding sources; flagged the collision in the row. Pattern: same as prior name-collision learnings (Mint/Mate Security) — confirm the funded entity's own specifics (founder/investors/sector) rather than trust the name.
+- (2026-12-31) Nice relevance hit: Concept (a16z $18M seed, company-aligned AI agents) lists MECKA — Viivek's own physical-AI/robotics-training company — as an early customer running 3 Operators. Used that as a first-person, verified cold-email hook. Worth continuing to watch for Viivek's own companies/network showing up in funding coverage as ready-made warm angles.
+
+========================================================================
+=== HARD RULES (2026-12-31) — these SUPERSEDE any earlier entry that conflicts ===
+========================================================================
+Viivek flagged repeated company names across runs. Root cause: there was NEVER a
+funding-dedup list (seen_roles.md only tracked Task 2 jobs, scrapped Sep 2026). Fixed now.
+
+1. DEDUP IS MANDATORY. A new file `job-watcher/seen_companies.md` lists EVERY company ever
+   surfaced in a funding run (seeded 2026-12-31 with 171 historical names).
+   - FIRST STEPS each run: read seen_companies.md IN ADDITION to preferences.md + seen_roles.md.
+   - Before including ANY company, check it against seen_companies.md (match on company name,
+     case-insensitive, ignore suffixes like "AI"/"Labs"/"Inc"). If it's already there, DROP IT.
+     Never re-surface a seen name — not in the table, not in a flag/judgement-call note.
+   - AFTER each run, append every NEW company surfaced to seen_companies.md
+     (one line: `Company | first:YYYY-MM-DD | shown:YYYY-MM-DD`). This is as important as saving
+     the run file. If you skip it, the next run repeats names.
+
+2. EMPTY RUNS ARE EXPLICITLY FINE. Viivek's words: "come back empty if there are repeating names,
+   with no new entries... Even a blank run is fine unless you are... repeating or giving random names."
+   Blank > repeated > wrong > random. NEVER pad a table to hit a count. If after dedup + filters
+   nothing new qualifies, deliver an empty/short run and say so plainly. Do NOT invent or stretch
+   to fill rows.
+
+3. PREVIOUSLY-DROPPED NAMES: if seen_companies.md (or a run file) shows a company was dropped/flagged
+   before, and stronger sourcing now makes it qualify, you MAY include it BUT must say explicitly
+   "previously dropped on <date> for <reason>, now included because <new verified source>." Never
+   silently include a name you earlier rejected (see Obin: dropped Dec 10 as likely-fabricated, then
+   silently re-included Dec 31 — don't do that again).
+
+4. SECTOR EXCLUSIONS — NOW PERMANENT HARD NO-GO (resolves all prior open judgement calls):
+   Viivek's ruling: NO pharma, NO healthcare, NO logistics software. Do not surface, do not flag,
+   do not ask again. This permanently settles and CLOSES these previously-open questions:
+     - pharma/biotech-adjacent "AI that sells into pharma" (Drylab, Tesorai, Boltz, Tacit Labs) = EXCLUDE, no flag.
+     - healthcare anything, incl. healthcare-LOGISTICS software (Zoomlogi) = EXCLUDE, no flag.
+     - logistics software generally = EXCLUDE.
+   Keep the other standing excludes (mining, field/on-site, India HQ, >$500M raised / 500+ employees,
+   stage > Series B). Stop raising these as judgement calls — they're settled.
+
+5. DATE WINDOW: the ~2-3 week window is a SOFT floor. Viivek: "a 3-week date stretch is okay when
+   recent weeks are thin, so you can stretch it further." When the recent window is sparse (holidays
+   etc.), stretch back further (4-5+ weeks) rather than pad with repeats. Still show the real announce
+   date in the table so the stretch is visible. No need to flag the stretch as a judgement call anymore.
+
+6. REDUCE TEMPLATED SAMENESS (likely part of what read as "repetitive"): don't force the identical
+   "I recently ran Mecka in physical AI" sentence into every single cold-email opener. Use the Mecka /
+   physical-AI hook only where it genuinely fits the company; vary the AI×crypto / growth-operator angle
+   elsewhere. Each opener should sound distinct.
+
+7. If Viivek wants this hard-coded into the trigger prompt itself (trig_019WqiEKKntMpjt1MqG3r4vA), he can
+   edit it at https://claude.ai/code/routines/trig_019WqiEKKntMpjt1MqG3r4vA — this session can't (API-created,
+   not agent-owned). preferences.md remains authoritative and the trigger already says to obey it.
